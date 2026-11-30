@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Babcock meal planner</title>
+<style>
+  :root {
+    --bg: #eef2ee;
+    --panel: #ffffff;
+    --ink: #14211f;
+    --muted: #5b6a66;
+    --line: #d3dcd6;
+    --green: #1d6b52;
+    --green-dark: #14503d;
+    --cook: #fbe3a0;
+    --cook-ink: #3d2d00;
+    --error: #a12b2b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.1; margin: 0 0 8px; letter-spacing: -0.02em; }
+  .lead { color: var(--muted); margin: 0 0 28px; max-width: 56ch; }
+
+  form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+    align-items: end;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  label { display: grid; gap: 6px; font-size: 0.9rem; color: var(--muted); }
+  select, input[type="date"] {
+    font: inherit; color: var(--ink);
+    padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: #fff;
+  }
+  button {
+    font: inherit; font-weight: 600; color: #fff; background: var(--green);
+    border: 0; border-radius: 6px; padding: 11px 18px; cursor: pointer;
+  }
+  button:hover { background: var(--green-dark); }
+  :focus-visible { outline: 3px solid #e0a800; outline-offset: 2px; }
+
+  .error { color: var(--error); font-weight: 600; margin: 16px 0 0; }
+  .note { margin: 16px 0 0; padding: 10px 14px; border-left: 4px solid #e0a800; background: #fff8e1; }
+
+  h2 { font-size: 1.3rem; margin: 36px 0 14px; }
+  .cafeterias { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+  .cafeteria { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .cafeteria header { padding: 14px 16px 10px; }
+  .cafeteria h3 { margin: 0; font-size: 1.05rem; }
+  .cafeteria header p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 9px 16px; text-align: right; font-variant-numeric: tabular-nums; }
+  th:first-child, td:first-child { text-align: left; }
+  thead th { font-size: 0.8rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+  tbody td { border-top: 1px solid var(--line); }
+  tbody tr:first-child td { border-top: 0; }
+  td.cook { background: var(--cook); color: var(--cook-ink); font-weight: 700; font-size: 1.15rem; }
+  .foot { color: var(--muted); font-size: 0.85rem; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>How much should the kitchen cook?</h1>
+  <p class="lead">Pick a day. The planner predicts the meals needed at each Babcock cafeteria and adds 5% extra to be safe.</p>
+
+  <form method="post">
+    <label>Date
+      <input type="date" name="date" value="{{ form.date }}" required>
+    </label>
+    <label>Academic phase
+      <select name="phase">
+        {% for p in phases %}<option value="{{ p }}" {{ 'selected' if p == form.phase }}>{{ p }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Weather
+      <select name="weather">
+        {% for w in weathers %}<option value="{{ w }}" {{ 'selected' if w == form.weather }}>{{ w }}</option>{% endfor %}
+      </select>
+    </label>
+    <button type="submit">Plan the day</button>
+  </form>
+
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if note %}<p class="note">{{ note }}</p>{% endif %}
+
+  {% if plan %}
+    <h2>Plan for {{ day.strftime('%A %d %B %Y') }}</h2>
+    <div class="cafeterias">
+      {% for name, c in plan.items() %}
+      <section class="cafeteria">
+        <header>
+          <h3>{{ name }}</h3>
+          <p>{{ "{:,}".format(c.students) }} registered students</p>
+        </header>
+        <table>
+          <thead><tr><th>Meal</th><th>Expected</th><th>Cook</th></tr></thead>
+          <tbody>
+            {% for r in c.rows %}
+            <tr>
+              <td>{{ r.meal_period }}</td>
+              <td>{{ "{:,}".format(r.expected) }}</td>
+              <td class="cook">{{ "{:,}".format(r.cook) }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </section>
+      {% endfor %}
+    </div>
+    <p class="foot">Predictions come from one school year of records. They can't know about power cuts or special events.</p>
+  {% endif %}
+</main>
+</body>
+</html>
