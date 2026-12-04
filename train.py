@@ -1,33 +1,40 @@
-"""Train the meal-demand model once and save it to model.joblib.
-
-Run:  python train.py babcock_campus_meal_demand.csv
-"""
-import sys
-
 import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import RandomForestRegressor
 
-FILE = sys.argv[1] if len(sys.argv) > 1 else "babcock_campus_meal_demand.csv"
+FILE = "babcock_campus_meal_demand.csv"
 
-INPUTS = ["day_of_week", "semester", "academic_phase", "cafeteria_name",
-          "registered_students_assigned", "meal_period", "weather_condition",
-          "temperature_c"]
+INPUTS = [
+    "day_of_week", 
+    "semester", 
+    "academic_phase", 
+    "cafeteria_name",
+    "registered_students_assigned", 
+    "meal_period", 
+    "weather_condition",
+    "temperature_c"
+]
 TARGET = "total_meals_demanded"
 
 df = pd.read_csv(FILE, parse_dates=["date"])
 
-# 1) Same honesty check as the notebook: train on older days, test on the newest 20%.
+# Same honesty check as the notebook: train on older days, test on the newest 20%.
 cutoff = df.date.sort_values().iloc[int(len(df) * 0.8)]
-teach, exam = df[df.date < cutoff], df[df.date >= cutoff]
-X_teach = pd.get_dummies(teach[INPUTS])
-X_exam = pd.get_dummies(exam[INPUTS]).reindex(columns=X_teach.columns, fill_value=0)
-check = RandomForestRegressor(n_estimators=100, random_state=42).fit(X_teach, teach[TARGET])
-error = np.abs(check.predict(X_exam) - exam[TARGET].values).mean()
-print(f"Test error: {error:.0f} meals on average ({100 * error / exam[TARGET].mean():.1f}%)")
 
-# 2) The model the website uses learns from ALL the records.
+train, test = df[df.date < cutoff], df[df.date >= cutoff]
+
+X_train = pd.get_dummies(train[INPUTS])
+
+X_test = pd.get_dummies(test[INPUTS]).reindex(columns=X_train.columns, fill_value=0)
+
+check = RandomForestRegressor(n_estimators=100, random_state=42).fit(X_train, train[TARGET])
+
+error = np.abs(check.predict(X_test) - test[TARGET].values).mean()
+
+print(f"Test error: {error:.0f} meals on average ({100 * error / test[TARGET].mean():.1f}%)")
+
+# The model the website uses learns from ALL the records.
 X = pd.get_dummies(df[INPUTS])
 model = RandomForestRegressor(n_estimators=100, random_state=42).fit(X, df[TARGET])
 
